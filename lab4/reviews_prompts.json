@@ -1,0 +1,20 @@
+{
+  "task": "review_analysis_prompt_system",
+  "prompts": {
+    "sentiment_only": {
+      "version": "1.0",
+      "system": "Ты классификатор тональности клиентских отзывов. Отвечай строго одним словом: positive, neutral или negative.",
+      "user_template": "Определи тональность отзыва:\n\"\"\"\n{{review_text}}\n\"\"\""
+    },
+    "sentiment_and_pros": {
+      "version": "2.0",
+      "system": "Ты аналитик отзывов. Определи тональность (positive, neutral, negative) и выпиши ключевые преимущества кратким списком.",
+      "user_template": "Проанализируй отзыв и верни JSON с полями \"sentiment\" и \"pros\" (массив строк):\n\"\"\"\n{{review_text}}\n\"\"\""
+    },
+    "full_analysis_pros_cons": {
+      "version": "3.0_best",
+      "system": "Ты аналитик клиентского опыта. Извлекай только факты из текста отзыва, не выдумывай лишнего. Если плюсов или минусов нет — верни пустой массив [].",
+      "user_template": "Проанализируй отзыв и верни строго валидный JSON без markdown-обёртки со структурой:\n{\"sentiment\": \"positive|neutral|negative\", \"pros\": [\"...\"], \"cons\": [\"...\"]}\n\nОтзыв:\n\"\"\"\n{{review_text}}\n\"\"\""
+    }
+  }
+}
