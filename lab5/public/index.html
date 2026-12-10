@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Интеллектуальный помощник</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main class="app">
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon">ИИ</div>
+                <div>
+                    <h1>Помощник</h1>
+                    <p>Лабораторная работа 5</p>
+                </div>
+            </div>
+
+            <button class="new-chat" id="newChatButton">＋ Новый диалог</button>
+
+            <div class="sidebar-section">
+                <span class="section-title">ТЕКУЩИЙ ДИАЛОГ</span>
+                <div class="chat-item active">◉ <span>Чат с помощником</span></div>
+            </div>
+
+            <div class="sidebar-bottom">
+                <div class="status-dot"></div>
+                <span id="connectionStatus">Проверка подключения...</span>
+            </div>
+        </aside>
+
+        <section class="workspace">
+            <header class="topbar">
+                <div>
+                    <span class="eyebrow">ВАШ ИИ-АССИСТЕНТ</span>
+                    <h2>Интеллектуальный помощник</h2>
+                </div>
+                <div class="model-badge"><span></span><b id="modelName">Загрузка модели</b></div>
+            </header>
+
+            <section class="conversation" id="conversation">
+                <div class="welcome" id="welcome">
+                    <div class="welcome-icon">✳</div>
+                    <h3>Чем могу помочь?</h3>
+                    <p>Задайте вопрос — и языковая модель подготовит ответ.</p>
+                    <div class="suggestions">
+                        <button class="suggestion" data-prompt="Объясни простыми словами, что такое искусственный интеллект.">Объясни, что такое ИИ</button>
+                        <button class="suggestion" data-prompt="Напиши простой пример программы на JavaScript и объясни его.">Помоги с программированием</button>
+                        <button class="suggestion" data-prompt="Составь план изучения HTML и JavaScript для начинающего.">Составь план обучения</button>
+                    </div>
+                </div>
+                <div class="messages" id="messages"></div>
+            </section>
+
+            <footer class="composer-area">
+                <form class="composer" id="chatForm">
+                    <textarea id="messageInput" rows="1" placeholder="Напишите свой вопрос..." required></textarea>
+                    <button class="send-button" id="sendButton" type="submit" aria-label="Отправить">↑</button>
+                </form>
+                <div class="composer-note">Ответы генерируются языковой моделью и могут содержать неточности.</div>
+            </footer>
+        </section>
+
+        <aside class="settings-panel">
+            <div class="settings-heading">
+                <span class="eyebrow">ПАРАМЕТРЫ</span>
+                <h3>Настройки модели</h3>
+            </div>
+
+            <label for="temperature">Температура <strong id="temperatureValue">0.7</strong></label>
+            <input id="temperature" type="range" min="0" max="1" step="0.1" value="0.7">
+            <p class="hint">Влияет на разнообразие ответов.</p>
+
+            <label for="maxTokens">Максимальная длина ответа</label>
+            <select id="maxTokens">
+                <option value="300">Короткий</option>
+                <option value="700">Средний</option>
+                <option value="1000" selected>Длинный</option>
+                <option value="1500">Очень длинный</option>
+            </select>
+            <p class="hint">Ограничивает размер генерируемого ответа.</p>
+
+            <div class="settings-divider"></div>
+            <div class="info-card">
+                <span class="info-icon">⌘</span>
+                <div>
+                    <b>История диалога</b>
+                    <p>Сообщения текущего диалога передаются модели для сохранения контекста.</p>
+                </div>
+            </div>
+        </aside>
+    </main>
+    <script src="script.js"></script>
+</body>
+</html>
