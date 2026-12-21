@@ -5,9 +5,10 @@ from pathlib import Path
 from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request
 
+load_dotenv()
+
 from models import ChatHistory, db, chat_with_llm
 
-load_dotenv()
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
@@ -33,7 +34,11 @@ def index():
     chat_history = ChatHistory.query.order_by(
         ChatHistory.timestamp.asc(), ChatHistory.id.asc()
     ).all()
-    return render_template("index.html", chat_history=chat_history)
+    return render_template(
+        "index.html",
+        chat_history=chat_history,
+        model_name=os.getenv("OLLAMA_MODEL", "llama3.2"),
+    )
 
 
 @app.post("/chat")
@@ -68,6 +73,7 @@ def chat():
     entry = ChatHistory(user_message=user_message, llm_reply=llm_reply)
     db.session.add(entry)
     db.session.commit()
+    db.session.refresh(entry)
 
     return jsonify({"reply": llm_reply, "timestamp": entry.timestamp.isoformat()})
 
