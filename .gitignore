@@ -17,6 +17,12 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
+**/instance/
+
+# Local databases
+*.db
+*.sqlite
+*.sqlite3
 
 # Jupyter
 .ipynb_checkpoints/
