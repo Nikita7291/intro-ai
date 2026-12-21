@@ -81,7 +81,9 @@ async function запросYandex(сообщения, настройки) {
     }
 
     const данные = await ответ.json();
-    return данные.result?.alternatives?.[0]?.message?.text || "Модель не вернула ответ.";
+    return данные.alternatives?.[0]?.message?.text
+        || данные.result?.alternatives?.[0]?.message?.text
+        || "Модель не вернула ответ.";
 }
 
 // Приём вопроса и возврат ответа языковой модели
