@@ -1,91 +1,134 @@
-"""Модуль интеграции с языковой моделью (YandexGPT или Ollama)."""
+import openai
+import dotenv
 import logging
-import os
-from pathlib import Path
-
 import requests
-from dotenv import load_dotenv
-from openai import OpenAI
 
-BASE_DIR = Path(__file__).resolve().parent
-load_dotenv(BASE_DIR / ".env")
 logger = logging.getLogger(__name__)
+logger.setLevel(logging.DEBUG)
 
-PROMPT_PATH = BASE_DIR / "prompts" / "prompt_1.txt"
-SYSTEM_PROMPT = PROMPT_PATH.read_text(encoding="utf-8")
-
-PROVIDER = os.getenv("LLM_PROVIDER", "yandex").strip().lower()
-YANDEX_API_KEY = (
-    os.getenv("YANDEX_API_KEY")
-    or os.getenv("YA_API_KEY")
-    or os.getenv("AI_API_KEY")
-)
-YANDEX_FOLDER_ID = os.getenv("YANDEX_FOLDER_ID") or os.getenv("YA_FOLDER_ID")
-YANDEX_MODEL = os.getenv("YANDEX_MODEL", "yandexgpt-lite")
-OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "llama3.2")
-
-
-def _prepare_messages(message: str, history: list, user_name: str) -> list:
-    """Формирование системного промпта, истории и нового сообщения."""
-    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-    messages.extend(history[-10:])
-    messages.append(
-        {"role": "user", "content": f"{message}\nИмя пользователя: {user_name}"}
-    )
-    return messages
+# Загружаем переменные окружения из файла .env
+try:
+    env = dotenv.dotenv_values(".env")
+    # В PDF лабораторной переменная называется AI_API_KEY.
+    # Сохраняем совместимость с исходным именем YA_API_KEY.
+    YA_API_KEY = env.get("YA_API_KEY") or env.get("AI_API_KEY")
+    YA_FOLDER_ID = env["YA_FOLDER_ID"]
+    if not YA_API_KEY:
+        raise KeyError("YA_API_KEY (или AI_API_KEY)")
+except FileNotFoundError:
+    raise FileNotFoundError("Файл .env не найден. Убедитесь, что он существует в корневой директории проекта.")
+except KeyError as e:
+    raise KeyError(f"Переменная окружения {str(e)} не найдена в файле .env. Проверьте его содержимое.")
 
 
-def _yandex_chat(messages: list) -> str:
-    """Запрос к YandexGPT через совместимый с OpenAI интерфейс."""
-    if not YANDEX_API_KEY:
-        raise RuntimeError("Не задан YANDEX_API_KEY (допускаются YA_API_KEY или AI_API_KEY).")
-    if not YANDEX_FOLDER_ID:
-        raise RuntimeError("Не задан YANDEX_FOLDER_ID (допускается YA_FOLDER_ID).")
+class LLMService:
+    """
+    Параметры:
+    sys_prompt - системный промпт для указания роли ассистента
+    use_data - имя файла для включения полезной информации в системный промпт
+    """
+    def __init__(self, prompt_file):
+        """
+        Инициализация сервиса LLM.
 
-    client = OpenAI(
-        api_key=YANDEX_API_KEY,
-        base_url="https://ai.api.cloud.yandex.net/v1",
-        project=YANDEX_FOLDER_ID,
-    )
-    model_uri = f"gpt://{YANDEX_FOLDER_ID}/{YANDEX_MODEL}"
-    response = client.chat.completions.create(
-        model=model_uri,
-        messages=messages,
-        temperature=0.3,
-        max_tokens=1000,
-    )
-    content = response.choices[0].message.content
-    return content or "Модель вернула пустой ответ."
+        Аргументы:
+            prompt_file (str): Путь к файлу с системным промптом для LLM.
+        """
+        # Читаем системный промпт из файла и сохраняем в атрибут sys_prompt
+        with open(prompt_file, encoding='utf-8') as f:
+            self.sys_prompt = f.read()
+                
+        try:
+            # Создаём клиента OpenAI с вашим API-ключом и базовым URL для Yandex LLM API
+            self.client = openai.OpenAI(
+                api_key=YA_API_KEY,
+                base_url="https://llm.api.cloud.yandex.net/v1",
+            )
+            # Формируем путь к модели с использованием идентификатора каталога из .env
+            self.model = f"gpt://{YA_FOLDER_ID}/yandexgpt-lite"
+
+        except Exception as e:
+            logger.error(f"Ошибка при авторизации модели. Проверьте настройки аккаунта и область действия ключа API. {str(e)}")
+
+    def chat(self, message, history):
+        # Берем последние два сообщения из истории, чтобы не перегружать запрос
+        messages=[
+            {"role": "system", "content": self.sys_prompt}] + history[-4:] + [{"role": "user", "content": message}]
+        logger.debug(f"Messages: {messages}")
+        try:
+            # Обращаемся к API
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=messages,
+                temperature=0.3,
+                max_tokens=256,
+            )
+            logger.debug(f"Response: {response}")
+            # Возвращаем ответ
+            return response.choices[0].message.content
+
+        except Exception as e:
+            return f"Произошла ошибка: {str(e)}"
 
 
-def _ollama_chat(messages: list) -> str:
-    """Запрос к локальному серверу Ollama."""
-    response = requests.post(
-        f"{OLLAMA_URL}/api/chat",
-        json={"model": OLLAMA_MODEL, "messages": messages, "stream": False},
-        timeout=120,
-    )
-    response.raise_for_status()
-    return response.json()["message"]["content"]
+class OllamaService:
+    """
+    Сервис для взаимодействия с локальным Ollama API.
+    """
+    def __init__(self, prompt_file, base_url="http://localhost:11434", model="gemma3:1b"):
+        """
+        Аргументы:
+            prompt_file (str): Путь к файлу с системным промптом.
+            base_url (str): URL Ollama API.
+            model (str): Название модели Ollama.
+        """
+        with open(prompt_file, encoding='utf-8') as f:
+            self.sys_prompt = f.read()
+        self.base_url = base_url
+        self.model = model
+
+    def chat(self, message, history):
+        """
+        Отправляет сообщение в Ollama и получает ответ.
+
+        Аргументы:
+            message (str): Сообщение пользователя.
+            history (list): История сообщений (список dict с ключами 'role' и 'content').
+
+        Возвращает:
+            str: Ответ Ollama.
+        """
+        # Формируем сообщения для Ollama (system prompt + история + новое сообщение)
+        messages = [{"role": "system", "content": self.sys_prompt}] + history[-4:] + [{"role": "user", "content": message}]
+        payload = {
+            "model": self.model,
+            "messages": messages,
+            "stream": False
+        }
+        try:
+            response = requests.post(f"{self.base_url}/api/chat", json=payload, timeout=60)
+            response.raise_for_status()
+            data = response.json()
+            return data["message"]["content"]
+        except Exception as e:
+            logger.error(f"Ollama error: {str(e)}")
+            return f"Ошибка Ollama: {str(e)}"
 
 
-def chat_with_llm(user_message: str, history: list, user_name: str = "Пользователь") -> str:
-    """Получить ответ модели и добавить пару сообщений в историю."""
-    messages = _prepare_messages(user_message, history, user_name)
-    try:
-        if PROVIDER == "yandex":
-            answer = _yandex_chat(messages)
-        elif PROVIDER == "ollama":
-            answer = _ollama_chat(messages)
-        else:
-            raise ValueError("LLM_PROVIDER должен быть yandex или ollama.")
-    except Exception:
-        logger.exception("Ошибка обращения к языковой модели")
-        raise
+llm_1 = LLMService('prompts/prompt_1.txt')
 
-    history.append({"role": "user", "content": user_message})
-    history.append({"role": "assistant", "content": answer})
-    # Храним только последние 10 пар сообщений.
-    del history[:-20]
-    return answer
+
+def chat_with_llm(user_message, history):
+    """
+    Чат с использованием сервиса LLM.
+    К переменной history добавляется сообщение пользователя и ответ LLM. 
+    Аргументы:
+        user_message (str): Сообщение пользователя.
+        history (list): История сообщений. 
+    Возвращает:
+        str: Ответ LLM.
+    """
+    llm_response = llm_1.chat(user_message, history)
+    history.append({"role": "user", "content": user_message})  # добавляем сообщение пользователя в историю
+    history.append({"role": "assistant", "content": llm_response})
+    return llm_response
