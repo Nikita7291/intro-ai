@@ -49,13 +49,13 @@ async function запросOllama(сообщения, настройки) {
 async function запросYandex(сообщения, настройки) {
     const ключ = process.env.YANDEX_API_KEY;
     const каталог = process.env.YANDEX_FOLDER_ID;
-    const модель = process.env.YANDEX_MODEL || "yandexgpt/latest";
+    const модель = process.env.YANDEX_MODEL || "yandexgpt-5.1";
 
     if (!ключ || !каталог) {
         throw new Error("Для Yandex GPT укажите YANDEX_API_KEY и YANDEX_FOLDER_ID в файле .env.");
     }
 
-    const ответ = await fetch("https://llm.api.cloud.yandex.net/foundationModels/v1/completion", {
+    const ответ = await fetch("https://ai.api.cloud.yandex.net/foundationModels/v1/completion", {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
@@ -145,7 +145,7 @@ app.get("/api/settings", (req, res) => {
         temperature: настройки.температура,
         maxTokens: настройки.максимумТокенов,
         model: настройки.провайдер === "yandex"
-            ? (process.env.YANDEX_MODEL || "yandexgpt/latest")
+            ? (process.env.YANDEX_MODEL || "yandexgpt-5.1")
             : (process.env.OLLAMA_MODEL || "llama3.2")
     });
 });
