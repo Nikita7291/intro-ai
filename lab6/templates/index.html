@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flask LLM Chat — лабораторная № 6</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="page">
+        <header class="topbar">
+            <div class="brand-mark" aria-hidden="true">R</div>
+            <div>
+                <p class="eyebrow">Лабораторная работа № 6</p>
+                <h1>Чат с языковой моделью</h1>
+            </div>
+            <span class="model-badge">Ollama · {{ model_name }}</span>
+        </header>
+
+        <section class="chat-card" aria-label="Чат с языковой моделью">
+            <div class="chat-heading">
+                <div>
+                    <h2>Диалог</h2>
+                    <p>История сообщений сохраняется в локальной базе данных SQLite.</p>
+                </div>
+                <span class="status-dot">Локальный запуск</span>
+            </div>
+
+            <div id="chat-box" class="chat-box" aria-live="polite">
+                {% if chat_history %}
+                    {% for entry in chat_history %}
+                        <article class="message user-message">
+                            <span class="message-author">Вы</span>
+                            <p>{{ entry.user_message }}</p>
+                        </article>
+                        <article class="message assistant-message">
+                            <span class="message-author">Ассистент</span>
+                            <p>{{ entry.llm_reply }}</p>
+                        </article>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state" id="empty-state">
+                        <div class="empty-icon">✦</div>
+                        <h3>Начните диалог</h3>
+                        <p>Напишите сообщение — модель ответит, а переписка сохранится после перезапуска приложения.</p>
+                    </div>
+                {% endif %}
+            </div>
+
+            <form id="chat-form" class="chat-form" autocomplete="off">
+                <label class="sr-only" for="user-input">Ваше сообщение</label>
+                <input
+                    type="text"
+                    id="user-input"
+                    name="message"
+                    placeholder="Напишите сообщение..."
+                    maxlength="4000"
+                    required
+                >
+                <button id="send-button" type="submit">
+                    <span>Отправить</span>
+                    <span aria-hidden="true">➤</span>
+                </button>
+            </form>
+            <p class="footnote">Учебный проект · Flask + SQLAlchemy + Ollama</p>
+        </section>
+    </main>
+    <script>
+        window.LAB6_MODEL_NAME = {{ model_name|tojson }};
+    </script>
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
