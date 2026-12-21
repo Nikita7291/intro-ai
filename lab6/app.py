@@ -7,7 +7,7 @@ from flask import Flask, jsonify, render_template, request
 
 load_dotenv()
 
-from models import ChatHistory, db, chat_with_llm
+from models import ChatHistory, db, llm_service, chat_with_llm
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -37,7 +37,7 @@ def index():
     return render_template(
         "index.html",
         chat_history=chat_history,
-        model_name=os.getenv("OLLAMA_MODEL", "llama3.2"),
+        model_name=llm_service.display_name,
     )
 
 
@@ -52,7 +52,6 @@ def chat():
     if len(user_message) > 4000:
         return jsonify({"error": "Сообщение слишком длинное (максимум 4000 символов)."}), 400
 
-    # Use recent saved exchanges as context for the next answer.
     previous_messages = (
         ChatHistory.query.order_by(
             ChatHistory.timestamp.desc(), ChatHistory.id.desc()
