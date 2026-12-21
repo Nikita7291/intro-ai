@@ -45,7 +45,8 @@ def _yandex_chat(messages: list) -> str:
 
     client = OpenAI(
         api_key=YANDEX_API_KEY,
-        base_url="https://llm.api.cloud.yandex.net/v1",
+        base_url="https://ai.api.cloud.yandex.net/v1",
+        project=YANDEX_FOLDER_ID,
     )
     model_uri = f"gpt://{YANDEX_FOLDER_ID}/{YANDEX_MODEL}"
     response = client.chat.completions.create(
